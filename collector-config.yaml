@@ -1,0 +1,39 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 2s
+    limit_percentage: 75
+    spike_limit_percentage: 20
+  batch:
+    send_batch_size: 8192
+    timeout: 200ms
+
+exporters:
+  debug:
+    verbosity: detailed  # "basic" | "detailed" | "normal"
+  otlphttp:
+    endpoint: ${OTLP_HTTP_ENDPOINT}
+    headers:
+      Authorization: "Api-Token ${DT_API_TOKEN}"    
+    # queue + retry now live here:
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 5000
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 5m
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug, otlphttp]

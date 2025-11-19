@@ -1,0 +1,36 @@
+# Top-level defaults (backward-compatible)
+allowlist: []
+blocklist: []
+sum_fields: []
+units: {}
+row_time_fields: []
+row_attributes: ["SMF30JBN","SMF30PGM","SMF30SID","SMF30TYP","SMF30CLS"]
+limits:
+  max_metrics_per_row: 100
+  max_attr_values: {}
+
+# Optional: profiles matched against sourceType or path (regex keys)
+profiles:
+  # Match sourceType: "zOS-SMF_030_V2"
+  "^zOS-SMF_030_V2$":
+    allowlist:
+      - '^SMF30_(Z?IIP.*|MAX_CPU_PCT)$'
+      - '^SMF30_(ESU(_L)?|SRV(_L)?|IO(_L)?|MSO(_L)?)$'
+    sum_fields:
+      - '^SMF30_(ESU(_L)?|SRV(_L)?|IO(_L)?|MSO(_L)?)$'
+    row_attributes: ["SMF30JBN","SMF30PGM","SMF30SID","SMF30TYP","SMF30CLS"]
+
+  # Example: match by path "SMF/SMF_070_V2"
+  "^SMF/SMF_070_V2$":
+    allowlist: ['^SMF70_']
+    row_attributes: ["SMF70SID","SMF70LPM","SMF70PRD","SMF70CPA"]
+
+default:
+  # Used if no profile matches
+  allowlist: []
+  blocklist:
+    - '(^|_)LEN$'
+    - '(^|_)FLG$'
+    - '(^|_)SEG$'
+    - '(^|_)RVN$'
+    - '^Correlator$'

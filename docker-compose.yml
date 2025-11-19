@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: zcdp-edge
+    volumes:
+      - ./nginx/nginx.http.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - bridge
+    restart: unless-stopped
+
+  bridge:
+    build: ./bridge
+    container_name: zcdp-otel-bridge
+    environment:
+      - COLLECTOR_OTLP_HTTP_URL=http://otel-collector:4318
+      - ENABLE_LOGS=false
+      - ENABLE_METRICS=true
+      - BATCH_ENABLED=true
+      - BATCH_MAX_ITEMS=200
+      - BATCH_MAX_MILLIS=200
+      - BRIDGE_CONFIG_PATH=/app/bridge-config.yaml
+    volumes:
+      - ./bridge/bridge-config.yaml:/app/bridge-config.yaml:ro
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: otel-collector
+    command: ["--config=/etc/otel/collector-config.yaml"]
+    volumes:
+      - ./collector-config.yaml:/etc/otel/collector-config.yaml:ro
+    environment:
+      - OTLP_HTTP_ENDPOINT=${OTLP_HTTP_ENDPOINT:-https://########.live.dynatrace.com/api/v2/otlp}
+      - DT_API_TOKEN=dt0c01.########################.################################################################
+    expose:
+      - "4318"
+    restart: unless-stopped
+
